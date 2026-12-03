@@ -94,6 +94,20 @@ jobs:
           set -e
           [ $exit_code -ne 0 ]
 
+      # The field assembly needs BMI2 and ADX; without them the portable code
+      # must be chosen at load (src/field_dispatch). The runner has both, so
+      # older CPUs are emulated.
+      - name: Test rapidsnark on CPUs without BMI2 and ADX
+        if: matrix.arch == 'x86_64'
+        run: |
+          set -e
+          apt-get install -y qemu-user
+          for cpu in SandyBridge Haswell; do
+            qemu-x86_64 -cpu $cpu package/bin/prover testdata/circuit_final.zkey testdata/witness.wtns proof_$cpu.json public_$cpu.json
+            qemu-x86_64 -cpu $cpu package/bin/verifier testdata/verification_key.json public_$cpu.json proof_$cpu.json
+            cmp public.json public_$cpu.json
+          done
+
       - name: Package
         env:
           VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
