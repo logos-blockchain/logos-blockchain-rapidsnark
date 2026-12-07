@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <string>
 #include <stdexcept>
 #include <alt_bn128.hpp>
@@ -7,6 +8,17 @@
 #include "groth16.hpp"
 
 using json = nlohmann::json;
+
+// Copies an error message into the caller's buffer, always NUL-terminated.
+static void
+CopyError(char *error_msg, unsigned long error_msg_maxsize, const char *message)
+{
+    if (error_msg == NULL || error_msg_maxsize == 0) {
+        return;
+    }
+
+    std::snprintf(error_msg, error_msg_maxsize, "%s", message);
+}
 
 static Groth16::Proof<AltBn128::Engine>
 parse_proof(const char *proof_str)
@@ -99,6 +111,10 @@ groth16_verify(const char    *proof,
 {
     try {
 
+        if (proof == NULL || inputs == NULL || verification_key == NULL) {
+            throw std::invalid_argument("Null proof, inputs or verification key");
+        }
+
         auto proof_value = parse_proof(proof);
         auto inputs_value = parse_inputs(inputs);
         auto key_value = parse_key(verification_key);
@@ -111,23 +127,17 @@ groth16_verify(const char    *proof,
 
     } catch (std::exception& e) {
 
-        if (error_msg) {
-            strncpy(error_msg, e.what(), error_msg_maxsize);
-        }
+        CopyError(error_msg, error_msg_maxsize, e.what());
         return VERIFIER_ERROR;
 
     } catch (std::exception *e) {
 
-        if (error_msg) {
-            strncpy(error_msg, e->what(), error_msg_maxsize);
-        }
+        CopyError(error_msg, error_msg_maxsize, e->what());
         delete e;
         return VERIFIER_ERROR;
 
     } catch (...) {
-        if (error_msg) {
-            strncpy(error_msg, "unknown error", error_msg_maxsize);
-        }
+        CopyError(error_msg, error_msg_maxsize, "unknown error");
         return VERIFIER_ERROR;
     }
 
