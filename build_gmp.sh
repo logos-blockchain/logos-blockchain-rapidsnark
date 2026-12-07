@@ -42,8 +42,8 @@ get_gmp()
         elif command -v shasum > /dev/null 2>&1; then
             echo "${GMP_SHA256}  ${GMP_ARCHIVE}" | shasum -a 256 -c -
         else
-            echo "WARNING: No sha256sum or shasum found, skipping checksum verification"
-            return 0
+            echo "ERROR: Neither sha256sum nor shasum is installed, so ${GMP_ARCHIVE} can't be verified"
+            return 1
         fi
     }
 
@@ -105,7 +105,7 @@ build_aarch64()
 
     ../configure --host $TARGET --prefix="$PACKAGE_DIR" --with-pic --disable-fft &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -137,7 +137,7 @@ build_host()
     CC="${CC:-cc} -std=gnu17" \
     ../configure --prefix="$PACKAGE_DIR" --with-pic --disable-fft --enable-fat &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -162,7 +162,7 @@ build_host_noasm()
     CC="${CC:-cc} -std=gnu17" \
     ../configure --prefix="$PACKAGE_DIR" --with-pic --disable-fft --disable-assembly &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -189,7 +189,7 @@ build_windows_x86_64()
     CC="${TARGET}-gcc -std=gnu17" \
     ../configure --host $TARGET --prefix="$PACKAGE_DIR" --disable-fft &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -238,7 +238,7 @@ build_android()
 
     ../configure --host $TARGET --prefix="$PACKAGE_DIR" --with-pic --disable-fft &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -287,7 +287,7 @@ build_android_x86_64()
 
     ../configure --host $TARGET --prefix="$PACKAGE_DIR" --with-pic --disable-fft &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -328,7 +328,7 @@ build_ios()
 
     ../configure --host $TARGET --prefix="$PACKAGE_DIR" --with-pic --disable-fft --disable-assembly &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 
     cd ..
 }
@@ -370,7 +370,7 @@ build_ios_simulator()
 					 LDFLAGS="" \
 					 --host ${ARCH}-apple-darwin --disable-assembly --enable-static --disable-shared --with-pic &&
 			make -j${NPROC} &&
-			make install
+			make install || { echo "ERROR: Failed to build GMP"; exit 1; }
 		
 		cd ..
 	done
@@ -411,7 +411,7 @@ build_macos_arch()
          LDFLAGS="" \
          --host "${ARCH}-apple-darwin" --enable-static --disable-shared --with-pic &&
     make -j${NPROC} &&
-    make install
+    make install || { echo "ERROR: Failed to build GMP"; exit 1; }
   cd ..
 }
 

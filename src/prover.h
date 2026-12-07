@@ -48,9 +48,11 @@ groth16_proof_size(
 
 /**
  * Initializes 'prover_object' with a pointer to a new prover object.
+ * The prover reads 'zkey_buffer' in place rather than copying it, so the buffer
+ * must stay valid and unchanged until groth16_prover_destroy is called.
  * @return error code:
  *         PROVER_OK - in case of success
- *         PROVER_ERROR - in case of an error
+ *         PROVER_ERROR - in case of an error, including a malformed zkey
  */
 int
 groth16_prover_create(
@@ -62,9 +64,11 @@ groth16_prover_create(
 
 /**
  * Initializes 'prover_object' with a pointer to a new prover object.
+ * The zkey file stays mapped into memory, and open, until groth16_prover_destroy
+ * is called.
  * @return error code:
  *         PROVER_OK - in case of success
- *         PROVER_ERROR - in case of an error
+ *         PROVER_ERROR - in case of an error, including a malformed zkey
  */
 int
 groth16_prover_create_zkey_file(

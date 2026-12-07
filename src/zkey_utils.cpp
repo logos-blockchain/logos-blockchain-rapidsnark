@@ -39,15 +39,17 @@ std::unique_ptr<Header> loadHeader(BinFileUtils::BinFile *f) {
     h->nPublic = f->readU32LE();
     h->domainSize = f->readU32LE();
 
-    h->vk_alpha1 = f->read(h->n8q*2);
-    h->vk_beta1 = f->read(h->n8q*2);
-    h->vk_beta2 = f->read(h->n8q*4);
-    h->vk_gamma2 = f->read(h->n8q*4);
-    h->vk_delta1 = f->read(h->n8q*2);
-    h->vk_delta2 = f->read(h->n8q*4);
+    // 64-bit sizes, so a huge n8q can't wrap them around.
+    const u_int64_t n8q = h->n8q;
+    h->vk_alpha1 = f->read(n8q*2);
+    h->vk_beta1 = f->read(n8q*2);
+    h->vk_beta2 = f->read(n8q*4);
+    h->vk_gamma2 = f->read(n8q*4);
+    h->vk_delta1 = f->read(n8q*2);
+    h->vk_delta2 = f->read(n8q*4);
     f->endReadSection();
 
-    h->nCoefs = f->getSectionSize(4) / (12 + h->n8r);
+    h->nCoefs = f->getSectionSize(4) / (12 + (u_int64_t)h->n8r);
 
     return h;
 }
