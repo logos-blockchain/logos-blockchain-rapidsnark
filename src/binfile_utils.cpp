@@ -63,15 +63,16 @@ void BinFile::readFileData(std::string _type, uint32_t maxVersion) {
             sections.insert(std::make_pair(sType, std::vector<Section>()));
         }
 
+        // Compared before adding, so that a huge size can't wrap pos around.
+        if (sSize > size - pos) {
+            throw std::range_error("Section #" + std::to_string(i) + " is invalid."
+                " It is " + std::to_string(sSize) + " bytes long, but only " +
+                std::to_string(size - pos) + " bytes are left in the file.");
+        }
+
         sections[sType].push_back(Section( (void *)((u_int64_t)addr + pos), sSize));
 
         pos += sSize;
-
-        if (pos > size) {
-            throw std::range_error("Section #" + std::to_string(i) + " is invalid."
-                ". It ends at pos " + std::to_string(pos) +
-                " but should end before " + std::to_string(size) + ".");
-        }
     }
 
     pos = 0;
@@ -158,11 +159,12 @@ u_int64_t BinFile::readU64LE() {
 }
 
 void *BinFile::read(u_int64_t len) {
-    const u_int64_t new_pos = pos + len;
-
-    if (new_pos > size) {
-        throw std::range_error("File pos is too big. There are " + std::to_string(size) + " bytes and it's trying to access byte " + std::to_string(new_pos));
+    // pos never passes size. Comparing against what is left can't overflow.
+    if (len > size - pos) {
+        throw std::range_error("File pos is too big. There are " + std::to_string(size) + " bytes and it's trying to read " + std::to_string(len) + " bytes from byte " + std::to_string(pos));
     }
+
+    const u_int64_t new_pos = pos + len;
 
     void *res = (void *)((u_int64_t)addr + pos);
     pos = new_pos;
