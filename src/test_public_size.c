@@ -27,6 +27,7 @@ test_groth16_public_size(const char *zkey_fname, unsigned long long *public_size
     int ret_val = 0;
     enum { error_sz = 256 };
     char error_msg[error_sz];
+    void *buf = NULL;
 
     int fd = open(zkey_fname, O_RDONLY | O_BINARY);
     if (fd == -1) {
@@ -42,7 +43,7 @@ test_groth16_public_size(const char *zkey_fname, unsigned long long *public_size
         goto cleanup;
     }
 
-    void *buf = malloc(sb.st_size);
+    buf = malloc(sb.st_size);
     if (buf == NULL) {
         printf("Error: %s\n", "malloc");
         ret_val = 1;
@@ -66,6 +67,8 @@ test_groth16_public_size(const char *zkey_fname, unsigned long long *public_size
     }
 
 cleanup:
+
+    free(buf);
 
     if (fd != -1)
         if (close(fd) == -1)
