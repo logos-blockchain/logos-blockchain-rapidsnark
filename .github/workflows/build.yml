@@ -116,7 +116,6 @@ jobs:
 
   # Runs the tests with AddressSanitizer, to catch out-of-bounds reads and writes that don't crash. The build leaves
   # out the assembly field arithmetic, which AddressSanitizer can't see into.
-  # Not in a container: LeakSanitizer can fail in one.
   test-address-sanitizer:
     needs: check-tag
     runs-on: ubuntu-24.04
