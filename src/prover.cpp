@@ -66,19 +66,79 @@ PublicBufferMinSize(unsigned long long count)
     return count * 82 + 4;
 }
 
+// The orders of BN254's base field (q) and scalar field (r).
+static const char Bn254Q[] = "21888242871839275222246405745257275088696311157297823662689037894645226208583";
+static const char Bn254R[] = "21888242871839275222246405745257275088548364400416034343698204186575808495617";
+
+static bool
+PrimeEquals(mpz_srcptr prime, const char *expected)
+{
+    mpz_t value;
+
+    mpz_init(value);
+    mpz_set_str(value, expected, 10);
+
+    const bool is_equal = (mpz_cmp(prime, value) == 0);
+
+    mpz_clear(value);
+
+    return is_equal;
+}
+
 static bool
 PrimeIsValid(mpz_srcptr prime)
 {
-    mpz_t altBbn128r;
+    return PrimeEquals(prime, Bn254R);
+}
 
-    mpz_init(altBbn128r);
-    mpz_set_str(altBbn128r, "21888242871839275222246405745257275088548364400416034343698204186575808495617", 10);
+static void
+CheckSectionSize(BinFileUtils::BinFile &zkey, uint32_t section, uint64_t expectedSize)
+{
+    const uint64_t size = zkey.getSectionSize(section);
 
-    const bool is_valid = (mpz_cmp(prime, altBbn128r) == 0);
+    if (size != expectedSize) {
+        throw std::invalid_argument("Invalid zkey: section " + std::to_string(section) + " has "
+                                    + std::to_string(size) + " bytes, expected "
+                                    + std::to_string(expectedSize));
+    }
+}
 
-    mpz_clear(altBbn128r);
+// The prover reads the zkey's sections in place, without bounds checks, so check
+// that each holds exactly what the header says before the prover uses it.
+static void
+CheckZkey(BinFileUtils::BinFile &zkey, const ZKeyUtils::Header &header)
+{
+    if (header.n8q != sizeof(AltBn128::F1Element) || !PrimeEquals(header.qPrime, Bn254Q) ||
+        header.n8r != sizeof(AltBn128::FrElement) || !PrimeIsValid(header.rPrime)) {
+        throw std::invalid_argument("zkey curve not supported");
+    }
 
-    return is_valid;
+    if (header.nPublic >= header.nVars) {
+        throw std::invalid_argument("Invalid zkey: " + std::to_string(header.nPublic) + " public signals but only "
+                                    + std::to_string(header.nVars) + " signals");
+    }
+
+    const uint64_t nVars = header.nVars;
+    const uint64_t nPrivate = header.nVars - header.nPublic - 1;
+    const uint64_t g1Size = sizeof(AltBn128::G1PointAffine);
+    const uint64_t g2Size = sizeof(AltBn128::G2PointAffine);
+
+    // A count of coefficients followed by the coefficients.
+    CheckSectionSize(zkey, 4, sizeof(uint32_t) + header.nCoefs * sizeof(Groth16::Coef<AltBn128::Engine>));
+
+    uint32_t nCoefs;
+    std::memcpy(&nCoefs, zkey.getSectionData(4), sizeof(nCoefs));
+
+    if (nCoefs != header.nCoefs) {
+        throw std::invalid_argument("Invalid zkey: it counts " + std::to_string(nCoefs) + " coefficients but holds "
+                                    + std::to_string(header.nCoefs));
+    }
+
+    CheckSectionSize(zkey, 5, nVars * g1Size);                // pointsA
+    CheckSectionSize(zkey, 6, nVars * g1Size);                // pointsB1
+    CheckSectionSize(zkey, 7, nVars * g2Size);                // pointsB2
+    CheckSectionSize(zkey, 8, nPrivate * g1Size);             // pointsC
+    CheckSectionSize(zkey, 9, header.domainSize * g1Size);    // pointsH
 }
 
 static std::string
@@ -101,15 +161,29 @@ class Groth16Prover
     std::unique_ptr<Groth16::Prover<AltBn128::Engine>> prover;
 
 public:
+    // Reads the zkey from the caller's buffer, which must outlive the prover.
     Groth16Prover(const void         *zkey_buffer,
                   unsigned long long  zkey_size)
 
-        : zkey(zkey_buffer, zkey_size, "zkey", 1),
-          zkeyHeader(ZKeyUtils::loadHeader(&zkey))
+        : zkey(zkey_buffer, zkey_size, "zkey", 1)
     {
-        if (!PrimeIsValid(zkeyHeader->rPrime)) {
-            throw std::invalid_argument("zkey curve not supported");
-        }
+        init();
+    }
+
+    // Maps the zkey file, which stays mapped for as long as the prover exists.
+    explicit Groth16Prover(const std::string &zkey_file_path)
+
+        : zkey(zkey_file_path, "zkey", 1)
+    {
+        init();
+    }
+
+private:
+    void init()
+    {
+        zkeyHeader = ZKeyUtils::loadHeader(&zkey);
+
+        CheckZkey(zkey, *zkeyHeader);
 
         prover = Groth16::makeProver<AltBn128::Engine>(
             zkeyHeader->nVars,
@@ -130,6 +204,7 @@ public:
         );
     }
 
+public:
     void prove(const void         *wtns_buffer,
                unsigned long long  wtns_size,
                std::string        &stringProof,
@@ -145,8 +220,18 @@ public:
                                         + std::to_string(wtnsHeader->nVars));
         }
 
-        if (!PrimeIsValid(wtnsHeader->prime)) {
+        if (wtnsHeader->n8 != sizeof(AltBn128::FrElement) || !PrimeIsValid(wtnsHeader->prime)) {
             throw std::invalid_argument("different wtns curve");
+        }
+
+        const uint64_t wtnsDataSize = wtns.getSectionSize(2);
+        const uint64_t expectedDataSize = (uint64_t)zkeyHeader->nVars * sizeof(AltBn128::FrElement);
+
+        if (wtnsDataSize != expectedDataSize) {
+            throw InvalidWitnessLengthException("Invalid witness length. The witness holds "
+                                        + std::to_string(wtnsDataSize)
+                                        + " bytes of values, expected "
+                                        + std::to_string(expectedDataSize));
         }
 
         AltBn128::FrElement *wtnsData = (AltBn128::FrElement *)wtns.getSectionData(2);
@@ -167,6 +252,14 @@ groth16_public_size_for_zkey_buf(
     unsigned long long   error_msg_maxsize)
 {
     try {
+        if (zkey_buffer == NULL) {
+            throw std::invalid_argument("Null zkey buffer");
+        }
+
+        if (public_size == NULL) {
+            throw std::invalid_argument("Null public size");
+        }
+
         BinFileUtils::BinFile zkey(zkey_buffer, zkey_size, "zkey", 1);
         auto zkeyHeader = ZKeyUtils::loadHeader(&zkey);
 
@@ -192,6 +285,14 @@ groth16_public_size_for_zkey_file(
     unsigned long long   error_msg_maxsize)
 {
     try {
+        if (zkey_fname == NULL) {
+            throw std::invalid_argument("Null zkey file name");
+        }
+
+        if (public_size == NULL) {
+            throw std::invalid_argument("Null public size");
+        }
+
         auto zkey = BinFileUtils::openExisting(zkey_fname, "zkey", 1);
         auto zkeyHeader = ZKeyUtils::loadHeader(zkey.get());
 
@@ -261,22 +362,33 @@ groth16_prover_create_zkey_file(
     char                *error_msg,
     unsigned long long   error_msg_maxsize)
 {
-    BinFileUtils::FileLoader fileLoader;
-
     try {
-        fileLoader.load(zkey_file_path);
+        if (prover_object == NULL) {
+            throw std::invalid_argument("Null prover object");
+        }
+
+        if (zkey_file_path == NULL) {
+            throw std::invalid_argument("Null zkey file path");
+        }
+
+        // The prover keeps the file mapped: it reads the zkey in place.
+        *prover_object = new Groth16Prover(std::string(zkey_file_path));
 
     } catch (std::exception& e) {
         CopyError(error_msg, error_msg_maxsize, e);
         return PROVER_ERROR;
+
+    } catch (std::exception *e) {
+        CopyError(error_msg, error_msg_maxsize, *e);
+        delete e;
+        return PROVER_ERROR;
+
+    } catch (...) {
+        CopyErrorFmt(error_msg, error_msg_maxsize, "unknown error");
+        return PROVER_ERROR;
     }
 
-    return groth16_prover_create(
-                prover_object,
-                fileLoader.dataBuffer(),
-                fileLoader.dataSize(),
-                error_msg,
-                error_msg_maxsize);
+    return PROVER_OK;
 }
 
 int

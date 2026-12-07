@@ -143,6 +143,12 @@ if(BUILD_TESTS)
     target_link_libraries(test_public_size rapidsnarkStaticFrFq pthread)
     add_test(NAME test_public_size COMMAND test_public_size circuit_final.zkey 86
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/testdata)
+
+    add_executable(test_input_validation test_input_validation.cpp)
+    target_link_libraries(test_input_validation rapidsnarkStaticFrFq pthread)
+    add_test(NAME test_input_validation
+            COMMAND test_input_validation circuit_final.zkey witness.wtns verification_key.json
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/testdata)
 endif()
 
 if(OpenMP_CXX_FOUND)
@@ -156,6 +162,7 @@ if(OpenMP_CXX_FOUND)
         target_link_libraries(prover OpenMP::OpenMP_CXX)
         target_link_libraries(verifier OpenMP::OpenMP_CXX)
         target_link_libraries(test_public_size OpenMP::OpenMP_CXX)
+        target_link_libraries(test_input_validation OpenMP::OpenMP_CXX)
     endif()
 
 endif()

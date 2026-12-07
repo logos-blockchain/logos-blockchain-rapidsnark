@@ -1,6 +1,7 @@
 #ifndef GROTH16_HPP
 #define GROTH16_HPP
 
+#include <stdexcept>
 #include <string>
 #include <array>
 #include <nlohmann/json.hpp>
@@ -105,7 +106,23 @@ namespace Groth16 {
             pointsC(_pointsC),
             pointsH(_pointsH)
         { 
-            fft = new FFT<typename Engine::Fr>(domainSize*2);
+            // prove() uses these to index the witness and its own arrays without
+            // bounds checks, and they come from the zkey: check them here, once.
+            if (nPublic >= nVars) {
+                throw std::invalid_argument("Invalid zkey: more public signals than signals");
+            }
+
+            if (domainSize == 0 || (domainSize & (domainSize - 1)) != 0) {
+                throw std::invalid_argument("Invalid zkey: the domain size is not a power of two");
+            }
+
+            for (u_int64_t i = 0; i < nCoefs; i++) {
+                if (coefs[i].m > 1 || coefs[i].c >= domainSize || coefs[i].s >= nVars) {
+                    throw std::invalid_argument("Invalid zkey: coefficient " + std::to_string(i) + " is out of range");
+                }
+            }
+
+            fft = new FFT<typename Engine::Fr>((u_int64_t)domainSize * 2);
         }
 
         ~Prover() {
