@@ -1,6 +1,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <cstdint>
 #include <system_error>
 #include <string>
 #include <memory.h>

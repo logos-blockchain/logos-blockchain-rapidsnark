@@ -1,6 +1,7 @@
 #ifndef GROTH16_HPP
 #define GROTH16_HPP
 
+#include <cstdint>
 #include <string>
 #include <array>
 #include <nlohmann/json.hpp>

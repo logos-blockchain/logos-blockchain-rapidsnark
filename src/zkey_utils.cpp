@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <stdexcept>
 
 #include "zkey_utils.hpp"

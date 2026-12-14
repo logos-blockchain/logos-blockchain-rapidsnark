@@ -1,6 +1,7 @@
 #ifndef ZKEY_UTILS_H
 #define ZKEY_UTILS_H
 
+#include <cstdint>
 #include <gmp.h>
 #include <memory>
 

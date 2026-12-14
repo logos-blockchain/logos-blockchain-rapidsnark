@@ -1,6 +1,7 @@
 #include "random_generator.hpp"
 #include "logging.hpp"
 #include "misc.hpp"
+#include <cstdint>
 #include <sstream>
 #include <vector>
 #include <mutex>

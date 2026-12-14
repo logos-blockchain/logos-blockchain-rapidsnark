@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <string>
 #include <stdexcept>
 #include <alt_bn128.hpp>

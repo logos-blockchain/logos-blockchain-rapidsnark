@@ -1,4 +1,5 @@
 #include <gmp.h>
+#include <cstdint>
 #include <string>
 #include <cstring>
 #include <cstdarg>

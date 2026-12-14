@@ -1,6 +1,7 @@
 #ifndef WTNS_UTILS
 #define WTNS_UTILS
 
+#include <cstdint>
 #include <gmp.h>
 
 #include "binfile_utils.hpp"
