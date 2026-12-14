@@ -49,6 +49,13 @@
         global Fq_rawR3
 
         extern Fq_fail
+; BEGIN x86_64 ADX/BMI2 runtime dispatch externs
+        extern Fq_x86_64_use_adx_bmi2
+        extern Fq_rawMMul_generic
+        extern Fq_rawMSquare_generic
+        extern Fq_rawMMul1_generic
+        extern Fq_rawFromMontgomery_generic
+; END x86_64 ADX/BMI2 runtime dispatch externs
         DEFAULT REL
 
         section .text
@@ -365,7 +372,7 @@ Fq_longErr:
 
 
 
-Fq_rawMMul:
+Fq_rawMMul_adx:
     push r15
     push r14
     push r13
@@ -533,7 +540,7 @@ Fq_rawMMul_done:
     pop r14
     pop r15
     ret
-Fq_rawMSquare:
+Fq_rawMSquare_adx:
     push r15
     push r14
     push r13
@@ -701,7 +708,7 @@ Fq_rawMSquare_done:
     pop r14
     pop r15
     ret
-Fq_rawMMul1:
+Fq_rawMMul1_adx:
     push r15
     push r14
     push r13
@@ -824,7 +831,7 @@ Fq_rawMMul1_done:
     pop r14
     pop r15
     ret
-Fq_rawFromMontgomery:
+Fq_rawFromMontgomery_adx:
     push r15
     push r14
     push r13
@@ -8781,6 +8788,226 @@ done_143:
 
 
 
+; BEGIN x86_64 ADX/BMI2 runtime dispatch
+; Global entry points indirect through 8-byte aligned pointers in .data.
+; On first call, the pointer targets a resolver stub that checks CPUID
+; (and RAPIDSNARK_FORCE_GENERIC=1) once via Fq_x86_64_use_adx_bmi2,
+; installs either the ADX/BMI2 asm implementations or the generic C++
+; wrappers into all four slots, and tail-jumps to the chosen target.
+
+Fq_rawMMul:
+        jmp     qword [Fq_rawMMul_ptr]
+
+Fq_rawMSquare:
+        jmp     qword [Fq_rawMSquare_ptr]
+
+Fq_rawMMul1:
+        jmp     qword [Fq_rawMMul1_ptr]
+
+Fq_rawFromMontgomery:
+        jmp     qword [Fq_rawFromMontgomery_ptr]
+
+Fq_rawMMul_resolve:
+        call    Fq_dispatch_init
+        jmp     qword [Fq_rawMMul_ptr]
+
+Fq_rawMSquare_resolve:
+        call    Fq_dispatch_init
+        jmp     qword [Fq_rawMSquare_ptr]
+
+Fq_rawMMul1_resolve:
+        call    Fq_dispatch_init
+        jmp     qword [Fq_rawMMul1_ptr]
+
+Fq_rawFromMontgomery_resolve:
+        call    Fq_dispatch_init
+        jmp     qword [Fq_rawFromMontgomery_ptr]
+
+Fq_dispatch_init:
+        push    rbp
+        mov     rbp, rsp
+        push    rax
+        push    rcx
+        push    rdx
+        push    rsi
+        push    rdi
+        push    r8
+        push    r9
+        push    r10
+        push    r11
+        and     rsp, -16
+%ifdef PIC
+        call    Fq_x86_64_use_adx_bmi2 WRT ..plt
+%else
+        call    Fq_x86_64_use_adx_bmi2
+%endif
+        test    eax, eax
+        jz      Fq_dispatch_use_generic
+        lea     rax, [Fq_rawMMul_adx]
+        mov     [Fq_rawMMul_ptr], rax
+        lea     rax, [Fq_rawMSquare_adx]
+        mov     [Fq_rawMSquare_ptr], rax
+        lea     rax, [Fq_rawMMul1_adx]
+        mov     [Fq_rawMMul1_ptr], rax
+        lea     rax, [Fq_rawFromMontgomery_adx]
+        mov     [Fq_rawFromMontgomery_ptr], rax
+        jmp     Fq_dispatch_init_done
+
+Fq_dispatch_use_generic:
+        lea     rax, [Fq_rawMMul_generic_wrap]
+        mov     [Fq_rawMMul_ptr], rax
+        lea     rax, [Fq_rawMSquare_generic_wrap]
+        mov     [Fq_rawMSquare_ptr], rax
+        lea     rax, [Fq_rawMMul1_generic_wrap]
+        mov     [Fq_rawMMul1_ptr], rax
+        lea     rax, [Fq_rawFromMontgomery_generic_wrap]
+        mov     [Fq_rawFromMontgomery_ptr], rax
+
+Fq_dispatch_init_done:
+        lea     rsp, [rbp - 72]
+        pop     r11
+        pop     r10
+        pop     r9
+        pop     r8
+        pop     rdi
+        pop     rsi
+        pop     rdx
+        pop     rcx
+        pop     rax
+        pop     rbp
+        ret
+
+; Generic C++ fallback trampolines.
+; Internal callers in this file rely on rdi (and often rsi) surviving across
+; calls to rawMMul/rawMSquare/rawMMul1/rawFromMontgomery, and may enter with
+; rsp either 0 mod 16 or 8 mod 16. Save all caller-saved GPRs and dynamically
+; align rsp to 16 bytes before calling into C++.
+
+Fq_rawMMul_generic_wrap:
+        push    rbp
+        mov     rbp, rsp
+        push    rax
+        push    rcx
+        push    rdx
+        push    rsi
+        push    rdi
+        push    r8
+        push    r9
+        push    r10
+        push    r11
+        and     rsp, -16
+%ifdef PIC
+        call    Fq_rawMMul_generic WRT ..plt
+%else
+        call    Fq_rawMMul_generic
+%endif
+        lea     rsp, [rbp - 72]
+        pop     r11
+        pop     r10
+        pop     r9
+        pop     r8
+        pop     rdi
+        pop     rsi
+        pop     rdx
+        pop     rcx
+        pop     rax
+        pop     rbp
+        ret
+
+Fq_rawMSquare_generic_wrap:
+        push    rbp
+        mov     rbp, rsp
+        push    rax
+        push    rcx
+        push    rdx
+        push    rsi
+        push    rdi
+        push    r8
+        push    r9
+        push    r10
+        push    r11
+        and     rsp, -16
+%ifdef PIC
+        call    Fq_rawMSquare_generic WRT ..plt
+%else
+        call    Fq_rawMSquare_generic
+%endif
+        lea     rsp, [rbp - 72]
+        pop     r11
+        pop     r10
+        pop     r9
+        pop     r8
+        pop     rdi
+        pop     rsi
+        pop     rdx
+        pop     rcx
+        pop     rax
+        pop     rbp
+        ret
+
+Fq_rawMMul1_generic_wrap:
+        push    rbp
+        mov     rbp, rsp
+        push    rax
+        push    rcx
+        push    rdx
+        push    rsi
+        push    rdi
+        push    r8
+        push    r9
+        push    r10
+        push    r11
+        and     rsp, -16
+%ifdef PIC
+        call    Fq_rawMMul1_generic WRT ..plt
+%else
+        call    Fq_rawMMul1_generic
+%endif
+        lea     rsp, [rbp - 72]
+        pop     r11
+        pop     r10
+        pop     r9
+        pop     r8
+        pop     rdi
+        pop     rsi
+        pop     rdx
+        pop     rcx
+        pop     rax
+        pop     rbp
+        ret
+
+Fq_rawFromMontgomery_generic_wrap:
+        push    rbp
+        mov     rbp, rsp
+        push    rax
+        push    rcx
+        push    rdx
+        push    rsi
+        push    rdi
+        push    r8
+        push    r9
+        push    r10
+        push    r11
+        and     rsp, -16
+%ifdef PIC
+        call    Fq_rawFromMontgomery_generic WRT ..plt
+%else
+        call    Fq_rawFromMontgomery_generic
+%endif
+        lea     rsp, [rbp - 72]
+        pop     r11
+        pop     r10
+        pop     r9
+        pop     r8
+        pop     rdi
+        pop     rsi
+        pop     rdx
+        pop     rcx
+        pop     rax
+        pop     rbp
+        ret
+; END x86_64 ADX/BMI2 runtime dispatch
+
         section .data
 Fq_q:
         dd      0
@@ -8797,3 +9024,14 @@ R3      dq      0xb1cd6dafda1530df,0x62f210e6a7283db6,0xef7f0b0c0ada0afb,0x20fd6
 lboMask dq      0x3fffffffffffffff
 np      dq      0x87d20782e4866389
 
+; BEGIN x86_64 ADX/BMI2 runtime dispatch table
+        align   8
+Fq_rawMMul_ptr:
+        dq      Fq_rawMMul_resolve
+Fq_rawMSquare_ptr:
+        dq      Fq_rawMSquare_resolve
+Fq_rawMMul1_ptr:
+        dq      Fq_rawMMul1_resolve
+Fq_rawFromMontgomery_ptr:
+        dq      Fq_rawFromMontgomery_resolve
+; END x86_64 ADX/BMI2 runtime dispatch table
