@@ -94,6 +94,7 @@ set(LIB_SOURCES
     prover.h
     verifier.cpp
     verifier.h
+    public_input.hpp
     ../depends/ffiasm/c/misc.cpp
     ../depends/ffiasm/c/naf.cpp
     ../depends/ffiasm/c/splitparstr.cpp
@@ -149,6 +150,11 @@ if(BUILD_TESTS)
     add_test(NAME test_input_validation
             COMMAND test_input_validation circuit_final.zkey witness.wtns verification_key.json
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/testdata)
+
+    add_executable(test_public_input test_public_input.cpp)
+    target_link_libraries(test_public_input rapidsnarkStaticFrFq pthread)
+    add_test(NAME test_public_input COMMAND test_public_input verification_key.json
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/testdata)
 endif()
 
 if(OpenMP_CXX_FOUND)
@@ -163,6 +169,7 @@ if(OpenMP_CXX_FOUND)
         target_link_libraries(verifier OpenMP::OpenMP_CXX)
         target_link_libraries(test_public_size OpenMP::OpenMP_CXX)
         target_link_libraries(test_input_validation OpenMP::OpenMP_CXX)
+        target_link_libraries(test_public_input OpenMP::OpenMP_CXX)
     endif()
 
 endif()
