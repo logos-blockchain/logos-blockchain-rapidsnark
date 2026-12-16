@@ -6,9 +6,8 @@
 
 #include <alt_bn128.hpp>
 
-// Parses a public input. Only the canonical decimal form of a value below the
-// scalar field's order r is accepted: fromString reduces modulo r, so without
-// this check x and x + r would be the same input.
+// Throws std::invalid_argument unless str is the canonical decimal form of a
+// scalar field element.
 inline AltBn128::FrElement
 parsePublicInput(const std::string &str)
 {
@@ -16,6 +15,7 @@ parsePublicInput(const std::string &str)
 
     AltBn128::Fr.fromString(value, str);
 
+    // fromString wraps values >= r instead of rejecting them.
     if (AltBn128::Fr.toString(value) != str) {
         throw std::invalid_argument("public input is not a canonical field element");
     }

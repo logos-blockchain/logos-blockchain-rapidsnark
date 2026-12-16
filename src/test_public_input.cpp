@@ -1,10 +1,4 @@
-/**
- * Checks that the verifier only accepts public inputs in canonical form.
- *
- * Run it as
- * ./test_public_input <verification_key_file>
- * Return 0 if every check passes.
- */
+// Checks that the verifier only accepts public inputs in canonical form.
 
 #include <cstdio>
 #include <fstream>
@@ -17,7 +11,7 @@
 
 namespace {
 
-// A proof made from testdata/, and its public input.
+// Generated from testdata/circuit_final.zkey and testdata/witness.wtns.
 const char PROOF[] =
     "{\"pi_a\":[\"5966724720962406891203964769418411306399542810184245432864555866620890029998\","
     "\"12791498785268852883824103365021950377511984326877206591619197650587253600833\",\"1\"],"
