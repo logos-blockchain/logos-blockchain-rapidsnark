@@ -5,11 +5,19 @@
 > [logos-blockchain-circuits](https://github.com/logos-blockchain/logos-blockchain-circuits).
 >
 > Prebuilt libs and programs for Linux, macOS and Windows are in the
-> [releases](https://github.com/logos-blockchain/logos-blockchain-rapidsnark/releases), also as Nix packages:
+> [releases](https://github.com/logos-blockchain/logos-blockchain-rapidsnark/releases), also as Nix packages.
+>
+> Always pin a release by hash, not by its tag name alone, to avoid tag hijacking:
+>
+> -   **Archives:** pin each archive's SHA-256.
+> -   **Nix packages:** pin the commit hash of the release's tag:
 >
 > ```bash
-> nix build github:logos-blockchain/logos-blockchain-rapidsnark/v0.0.8-logos.1                 # This machine's platform.
-> nix build github:logos-blockchain/logos-blockchain-rapidsnark/v0.0.8-logos.1#windows-x86_64  # Windows, from any machine.
+> # This machine's platform:
+> nix build github:logos-blockchain/logos-blockchain-rapidsnark/<commit>  # v<x.y.z>-logos.<n>
+>
+> # Windows, from any machine:
+> nix build github:logos-blockchain/logos-blockchain-rapidsnark/<commit>#windows-x86_64  # v<x.y.z>-logos.<n>
 > ```
 >
 > Each release lists its archives' SHA-256 in `SHA256SUMS`, and each archive has a build provenance attestation.

@@ -7,6 +7,12 @@ Logos Blockchain uses.
 
 Please see [Releases](https://github.com/logos-blockchain/logos-blockchain-rapidsnark/releases).
 We recommend using the [most recently released version](https://github.com/logos-blockchain/logos-blockchain-rapidsnark/releases/latest).
+Always pin it by hash, not by its tag name alone, to avoid tag hijacking:
+
+- **Archives:** pin each archive's SHA-256.
+- **Nix packages:** pin the commit hash of the release's tag.
+
+Write the version in a comment next to the hash, e.g. `# v0.0.8-logos.1`.
 
 ## Reporting a Vulnerability
 
