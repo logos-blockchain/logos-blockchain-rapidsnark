@@ -2,6 +2,11 @@
 // This header patches those types to their windows equivalent.
 #ifndef RAPIDSNARK_MINGW_COMPAT_H
 #define RAPIDSNARK_MINGW_COMPAT_H
+// Makes <stdlib.h> declare rand_s, which random_generator.hpp uses. This header is
+// included before anything else, so this comes before any #include <stdlib.h>.
+#ifndef _CRT_RAND_S
+#define _CRT_RAND_S
+#endif
 
 #include <stdint.h>
 

@@ -114,7 +114,7 @@
           chmod -R u+w depends/ffiasm depends/json
           cp $gmp depends/${fetchGmp.name}
           bash build_gmp.sh windows_x86_64
-          test -f depends/gmp/package_windows_x86_64/lib/libgmp.a # build_gmp.sh exits 0 even if GMP fails to build.
+          test -f depends/gmp/package_windows_x86_64/lib/libgmp.a
           make windows_x86_64_static
         '';
 
