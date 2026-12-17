@@ -57,23 +57,72 @@ PRs are squash-merged, so each one is a single commit that is easy to rebase ont
 
 Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`, e.g. `v0.0.8-logos.1` on `logos/v0.0.8`.
 Release candidates add `-rc.<n>`.
+Every release tag must be signed (`git tag -s`), so that anyone can verify who made it.
 
-1. Tag the branch's last commit and push the tag:
+Published releases are immutable: their files can't be changed, and their tags can't be moved or deleted.
+To fix a release, publish the next version.
+
+To yank a bad release, edit its title and notes to say that it's yanked, why, and which version to use instead.
+Don't delete it, because that breaks the downstream repos and Nix users that download its archives.
+
+### Requirements
+- [GitHub CLI](https://cli.github.com)
+- Write access to this repository
+- [Signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification) added to your GitHub
+  account
+
+In the commands below, replace:
+
+-   `<version>`: the version to release, e.g. `v0.0.8-logos.1`.
+-   `<branch>`: the branch to release from, e.g. `logos/v0.0.8`.
+
+1. Building a release:
+
+   To trigger the build, run the following command.
+
+   ```bash
+   gh workflow run build.yml --repo logos-blockchain/logos-blockchain-rapidsnark --ref <branch> -f version=<version>
+   ```
+
+   For example, to release `v0.0.8-logos.1`:
+
+   ```bash
+   gh workflow run build.yml --repo logos-blockchain/logos-blockchain-rapidsnark --ref logos/v0.0.8 -f version=v0.0.8-logos.1
+   ```
+
+   CI builds and tests every platform, updates `VERSION` and `rapidsnark-nix-hashes.json` on the branch, and creates a
+   draft release. These files should not be edited by hand.
+
+   If CI fails, run the command again with the same version.
+
+2. Reviewing a release:
+
+   When CI is done, review the draft. Then check that the branch's last commit is `Release <version>.`
 
    ```bash
    git fetch origin
-   git tag v0.0.8-logos.1 origin/logos/v0.0.8
-   git push origin v0.0.8-logos.1
+   git log -1 origin/<branch>
    ```
 
-2. CI checks the tag's format, builds and tests every platform, then creates a draft release with the archives.
-   The release also lists their SHA-256 in `SHA256SUMS`, and CI attests each archive's build provenance.
-   Tags with `-rc` are marked as pre-releases.
-3. CI commits `VERSION` and the archive hashes in `rapidsnark-nix-hashes.json` to the branch, then moves the tag onto that commit.
-   The flake reads both files to download the release, because it can't read its own tag.
-   Don't edit them by hand.
+   If it is not, find that commit with `git log origin/<branch>`.
+   Then use its SHA in the `git tag` command in the next step, instead of `origin/<branch>`.
 
-   > [!NOTE]
-   > This fails if the branch got new commits after the tag. Then tag the new last commit with the next version, e.g. `-rc.2`.
+3. Publishing a release:
 
-4. Review the draft and publish it.
+   > **Important:** Publishing can't be undone. GitHub locks the release's files and tag.
+
+   To sign the tag and publish the release, run the following commands.
+
+   ```bash
+   git tag -s <version> origin/<branch> -m "Release <version>"
+   git push origin <version>
+   gh release edit <version> --repo logos-blockchain/logos-blockchain-rapidsnark --verify-tag --draft=false
+   ```
+
+   For example, to publish `v0.0.8-logos.1`:
+
+   ```bash
+   git tag -s v0.0.8-logos.1 origin/logos/v0.0.8 -m "Release v0.0.8-logos.1"
+   git push origin v0.0.8-logos.1
+   gh release edit v0.0.8-logos.1 --repo logos-blockchain/logos-blockchain-rapidsnark --verify-tag --draft=false
+   ```
