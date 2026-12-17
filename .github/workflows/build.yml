@@ -127,7 +127,7 @@ jobs:
   # Runs the tests with AddressSanitizer, to catch out-of-bounds reads and writes that don't crash. The build leaves
   # out the assembly field arithmetic, which AddressSanitizer can't see into.
   test-address-sanitizer:
-    needs: check-tag
+    needs: check-version
     runs-on: ubuntu-24.04
     steps:
       - name: install requirements
@@ -308,8 +308,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs:
       - build-linux
-      - test-windows-x86_64
       - build-apple
+      - test-windows-x86_64
+      - test-address-sanitizer
     runs-on: ubuntu-24.04
     permissions:
       contents: write
