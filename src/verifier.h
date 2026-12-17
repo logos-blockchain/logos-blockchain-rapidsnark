@@ -13,6 +13,9 @@ extern "C" {
 /**
  * 'proof', 'inputs' and 'verification_key' are null-terminated json strings.
  *
+ * Each public input must be a decimal string below the scalar field order, with
+ * no sign, spaces or leading zeros. Otherwise VERIFIER_ERROR is returned.
+ *
  * @return error code:
  *         VERIFIER_VALID_PROOF   - in case of valid 'proof'.
  *         VERIFIER_INVALID_PROOF - in case of invalid 'proof'.

@@ -6,6 +6,7 @@
 
 #include "verifier.h"
 #include "groth16.hpp"
+#include "public_input.hpp"
 
 using json = nlohmann::json;
 
@@ -60,10 +61,7 @@ parse_inputs(const char *inputs_str)
         inputs.reserve(inputs_str_vec.size());
 
         for (const auto& elem: inputs_str_vec) {
-            AltBn128::FrElement aux;
-
-            AltBn128::Fr.fromString(aux, elem);
-            inputs.push_back(aux);
+            inputs.push_back(parsePublicInput(elem));
         }
 
     } catch(...) {
