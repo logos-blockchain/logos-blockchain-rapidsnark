@@ -4,28 +4,38 @@ on:
   push:
     branches:
       - "logos/**"
-    tags:
-      - "v*-logos.*"
   pull_request:
+  # Builds a release and leaves it as a draft. See `Releasing` in CONTRIBUTING.md.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.0.8-logos.N[-rc.N]"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  # Fails before any build if a tag is malformed.
-  check-tag:
+  # Fails before any build if the version can't be released.
+  check-version:
     runs-on: ubuntu-24.04
     steps:
       # A step-level `if`, so the job still passes on branches and the builds still run.
-      - name: Check tag
-        if: github.ref_type == 'tag'
+      - name: Check version
+        if: github.event_name == 'workflow_dispatch'
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version }}
         run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-logos\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "::error::Malformed tag: $TAG"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-logos\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "::error::Malformed version: $TAG"; exit 1; }
+          branch="logos/${TAG%%-logos.*}"
+          [[ "$GITHUB_REF" == "refs/heads/$branch" ]] || { echo "::error::$TAG must be released from $branch, not $GITHUB_REF"; exit 1; }
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" -q '.[] | select(.ref == "refs/tags/" + env.TAG) | .object.sha')
+          [[ -z "$existing" ]] || { echo "::error::Tag $TAG already exists"; exit 1; }
 
   build-linux:
-    needs: check-tag
+    needs: check-version
     strategy:
       fail-fast: false
       matrix:
@@ -45,7 +55,7 @@ jobs:
       run:
         shell: bash
     env:
-      SLUG: rapidsnark-linux-${{ matrix.arch }}-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      SLUG: rapidsnark-linux-${{ matrix.arch }}-${{ inputs.version || github.sha }}
     steps:
       - name: install requirements
         run: |
@@ -57,9 +67,9 @@ jobs:
           persist-credentials: false
           submodules: "recursive"
 
-      # Tag builds make the release archives, so they skip this cache and build GMP from its checked source.
+      # Release builds skip this cache, and build GMP from its checked source.
       - name: Cache gmp build # zizmor: ignore[cache-poisoning]
-        if: github.ref_type != 'tag'
+        if: github.event_name != 'workflow_dispatch'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -96,7 +106,7 @@ jobs:
 
       - name: Package
         env:
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          VERSION: ${{ inputs.version || github.sha }}
         run: |
           set -x
           mkdir -p $SLUG/lib $SLUG/bin
@@ -115,10 +125,10 @@ jobs:
           if-no-files-found: error
 
   build-windows-x86_64:
-    needs: check-tag
+    needs: check-version
     runs-on: ubuntu-24.04
     env:
-      SLUG: rapidsnark-windows-x86_64-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      SLUG: rapidsnark-windows-x86_64-${{ inputs.version || github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -142,7 +152,7 @@ jobs:
 
       - name: Package
         env:
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          VERSION: ${{ inputs.version || github.sha }}
         run: |
           set -x
           mkdir -p $SLUG/lib $SLUG/bin
@@ -169,7 +179,7 @@ jobs:
       run:
         shell: bash
     env:
-      SLUG: rapidsnark-windows-x86_64-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      SLUG: rapidsnark-windows-x86_64-${{ inputs.version || github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -195,7 +205,7 @@ jobs:
           [ $exit_code -ne 0 ]
 
   build-apple:
-    needs: check-tag
+    needs: check-version
     strategy:
       fail-fast: false
       matrix:
@@ -206,16 +216,16 @@ jobs:
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     env:
-      SLUG: rapidsnark-macOS-${{ matrix.arch }}-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      SLUG: rapidsnark-macOS-${{ matrix.arch }}-${{ inputs.version || github.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           submodules: "recursive"
 
-      # Tag builds make the release archives, so they skip this cache and build GMP from its checked source.
+      # Release builds skip this cache, and build GMP from its checked source.
       - name: Cache gmp build # zizmor: ignore[cache-poisoning]
-        if: github.ref_type != 'tag'
+        if: github.event_name != 'workflow_dispatch'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
@@ -250,7 +260,7 @@ jobs:
 
       - name: Package
         env:
-          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+          VERSION: ${{ inputs.version || github.sha }}
         run: |
           set -x
           mkdir -p $SLUG/lib $SLUG/bin
@@ -268,11 +278,57 @@ jobs:
           path: ${{ env.SLUG }}.tar.gz
           if-no-files-found: error
 
-  # Runs on tag push only. Creates a draft release with every archive, their `SHA256SUMS` and build provenance; publish it
-  # by hand.
+  # Commits VERSION and the archive hashes for the flake onto the release's branch.
+  update-nix-hashes:
+    if: github.event_name == 'workflow_dispatch'
+    needs:
+      - build-linux
+      - test-windows-x86_64
+      - build-apple
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      oid: ${{ steps.commit.outputs.oid }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Update VERSION and hashes
+        run: |
+          echo "$TAG" > VERSION
+          python3 scripts/update-nix-hashes.py "$TAG" dist
+
+      # Through the API, so GitHub signs the commit. Fails if the branch got new commits during the build.
+      - name: Commit VERSION and hashes
+        id: commit
+        run: |
+          OID=$(gh api graphql \
+            -f query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }' \
+            -f "input[branch][repositoryNameWithOwner]=$GITHUB_REPOSITORY" \
+            -f "input[branch][branchName]=$GITHUB_REF_NAME" \
+            -f "input[expectedHeadOid]=$GITHUB_SHA" \
+            -f "input[message][headline]=Release $TAG." \
+            -f "input[fileChanges][additions][][path]=VERSION" \
+            -f "input[fileChanges][additions][][contents]=$(base64 -w0 VERSION)" \
+            -f "input[fileChanges][additions][][path]=rapidsnark-nix-hashes.json" \
+            -f "input[fileChanges][additions][][contents]=$(base64 -w0 rapidsnark-nix-hashes.json)" \
+            -q .data.createCommitOnBranch.commit.oid)
+          echo "oid=$OID" >> "$GITHUB_OUTPUT"
+
+  # Creates a draft release with every archive, their `SHA256SUMS` and build provenance. Sign its tag and publish it by
+  # hand.
   release:
-    if: github.ref_type == 'tag'
-    needs: [build-linux, test-windows-x86_64, build-apple]
+    needs: update-nix-hashes
     runs-on: ubuntu-24.04
     permissions:
       # Creates the draft release and uploads its assets.
@@ -280,6 +336,11 @@ jobs:
       # Attests the build provenance of the archives.
       attestations: write
       id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.version }}
+      OID: ${{ needs.update-nix-hashes.outputs.oid }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -297,67 +358,14 @@ jobs:
         with:
           subject-path: dist/*.tar.gz
 
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+      # A failed earlier attempt can leave a draft behind.
+      - name: Delete leftover draft
+        run: |
+          is_draft=$(gh release view "$TAG" --json isDraft -q .isDraft || true)
+          if [[ "$is_draft" == true ]]; then gh release delete "$TAG" --yes; fi
+
+      - name: Create draft release
         run: |
           set -x
           prerelease=$([[ "$TAG" == *-rc* ]] && echo --prerelease || true)
-          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --draft --verify-tag $prerelease --title "$TAG" --generate-notes
-
-  # Commits VERSION and the archive hashes for the flake onto the tag's branch, then moves the tag onto that commit.
-  update-release-files:
-    needs: release
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
-    steps:
-      # v0.0.8-logos.1 -> logos/v0.0.8.
-      - name: Find release branch
-        id: branch
-        run: echo "name=logos/${TAG%%-logos.*}" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-          ref: ${{ github.ref_name }}
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: Update VERSION and hashes
-        run: |
-          echo "$TAG" > VERSION
-          python3 scripts/update-nix-hashes.py "$TAG" dist
-
-      # Through the API, so GitHub signs the commit. Fails if the tag isn't the branch's last commit.
-      - name: Commit VERSION and hashes
-        id: commit
-        env:
-          BRANCH: ${{ steps.branch.outputs.name }}
-        run: |
-          git diff --quiet -- VERSION rapidsnark-nix-hashes.json && exit 0
-          OID=$(gh api graphql \
-            -f query='mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }' \
-            -f "input[branch][repositoryNameWithOwner]=$GITHUB_REPOSITORY" \
-            -f "input[branch][branchName]=$BRANCH" \
-            -f "input[expectedHeadOid]=$(git rev-parse HEAD)" \
-            -f "input[message][headline]=Release $TAG." \
-            -f "input[fileChanges][additions][][path]=VERSION" \
-            -f "input[fileChanges][additions][][contents]=$(base64 -w0 VERSION)" \
-            -f "input[fileChanges][additions][][path]=rapidsnark-nix-hashes.json" \
-            -f "input[fileChanges][additions][][contents]=$(base64 -w0 rapidsnark-nix-hashes.json)" \
-            -q .data.createCommitOnBranch.commit.oid)
-          echo "oid=$OID" >> "$GITHUB_OUTPUT"
-
-      - name: Move tag to hashes commit
-        if: steps.commit.outputs.oid != ''
-        env:
-          OID: ${{ steps.commit.outputs.oid }}
-        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f "sha=$OID" -F force=true
+          gh release create "$TAG" dist/*.tar.gz dist/SHA256SUMS --draft --target "$OID" $prerelease --title "$TAG" --generate-notes
