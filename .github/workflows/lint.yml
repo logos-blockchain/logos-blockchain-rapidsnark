@@ -1,0 +1,63 @@
+name: Lint
+
+on:
+  push:
+    branches:
+      - "logos/**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Same version as in .pre-commit-config.yaml.
+      - name: Lint Markdown
+        id: markdownlint
+        continue-on-error: true
+        run: git ls-files -z '*.md' | xargs -0 npx --yes markdownlint-cli@0.48.0
+
+      - name: Report
+        if: always()
+        run: |
+          pass="✅" fail="❌"
+          failed=false
+
+          check() {
+            local name="$1" outcome="$2"
+            if [ "$outcome" = "success" ]; then
+              echo "$pass $name"
+            else
+              echo "$fail $name ($outcome)"
+              failed=true
+            fi
+          }
+
+          check "markdownlint" "${{ steps.markdownlint.outcome }}"
+
+          $failed && exit 1 || true
+
+  zizmor:
+    name: Check Workflows with zizmor
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Fails on any finding. Accepted ones carry `# zizmor: ignore[...]` where they occur, with the reason.
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          version: 1.32.0
+          advanced-security: false
+          annotations: true
