@@ -62,7 +62,7 @@ jobs:
           apt-get update
           apt-get install -y build-essential cmake m4 nasm git curl xz-utils jq bc
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: "recursive"
@@ -70,7 +70,7 @@ jobs:
       # Release builds skip this cache, and build GMP from its checked source.
       - name: Cache gmp build # zizmor: ignore[cache-poisoning]
         if: github.event_name != 'workflow_dispatch'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             depends/gmp
@@ -118,7 +118,7 @@ jobs:
           tar -czf $SLUG.tar.gz $SLUG
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.SLUG }}
           path: ${{ env.SLUG }}.tar.gz
@@ -135,7 +135,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake libgmp-dev
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: "recursive"
@@ -155,7 +155,7 @@ jobs:
     env:
       SLUG: rapidsnark-windows-x86_64-${{ inputs.version || github.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -170,7 +170,7 @@ jobs:
             fi
           done
 
-      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
 
       - name: build
         run: nix build .#windows-x86_64-source -L
@@ -190,7 +190,7 @@ jobs:
           tar -czf $SLUG.tar.gz $SLUG
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.SLUG }}
           path: ${{ env.SLUG }}.tar.gz
@@ -206,11 +206,11 @@ jobs:
     env:
       SLUG: rapidsnark-windows-x86_64-${{ inputs.version || github.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ env.SLUG }}
 
@@ -243,7 +243,7 @@ jobs:
     env:
       SLUG: rapidsnark-macOS-${{ matrix.arch }}-${{ inputs.version || github.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: "recursive"
@@ -251,7 +251,7 @@ jobs:
       # Release builds skip this cache, and build GMP from its checked source.
       - name: Cache gmp build # zizmor: ignore[cache-poisoning]
         if: github.event_name != 'workflow_dispatch'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             depends/gmp
@@ -297,7 +297,7 @@ jobs:
           tar -czf $SLUG.tar.gz $SLUG
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.SLUG }}
           path: ${{ env.SLUG }}.tar.gz
@@ -320,11 +320,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -368,7 +368,7 @@ jobs:
       TAG: ${{ inputs.version }}
       OID: ${{ needs.update-nix-hashes.outputs.oid }}
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -380,7 +380,7 @@ jobs:
           cat SHA256SUMS
 
       - name: Attest the build provenance of the archives
-        uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 # v2.2.3
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*.tar.gz
 
