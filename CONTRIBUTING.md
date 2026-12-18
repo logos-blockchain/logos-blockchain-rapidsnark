@@ -127,3 +127,8 @@ In the commands below, replace:
    git push origin <version>
    gh release edit <version> --repo logos-blockchain/logos-blockchain-rapidsnark --verify-tag --draft=false
    ```
+
+   > [!IMPORTANT]
+   > Publish only with `gh release edit ... --verify-tag`, never from the web UI.
+   > If the tag doesn't exist yet, publishing the draft makes GitHub create an unsigned tag.
+   > Tags can't be replaced, so that release would stay unsigned.
