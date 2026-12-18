@@ -55,7 +55,7 @@ PRs are squash-merged, so each one is a single commit that is easy to rebase ont
 
 ## Releasing
 
-Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`, e.g. `v0.0.8-logos.1` on `logos/v0.0.8`.
+Tags are `v<x.y.z>-logos.<n>` on `logos/v<x.y.z>`, e.g. `v1.2.3-logos.1` on `logos/v1.2.3`.
 Release candidates add `-rc.<n>`.
 Every release tag must be signed (`git tag -s`), so that anyone can verify who made it.
 
@@ -73,8 +73,8 @@ Don't delete it, because that breaks the downstream repos and Nix users that dow
 
 In the commands below, replace:
 
--   `<version>`: the version to release, e.g. `v0.0.8-logos.1`.
--   `<branch>`: the branch to release from, e.g. `logos/v0.0.8`.
+-   `<version>`: the version to release, e.g. `v1.2.3-logos.1`.
+-   `<branch>`: the branch to release from, e.g. `logos/v1.2.3`.
 
 1. Building a release:
 
@@ -84,45 +84,22 @@ In the commands below, replace:
    gh workflow run build.yml --repo logos-blockchain/logos-blockchain-rapidsnark --ref <branch> -f version=<version>
    ```
 
-   For example, to release `v0.0.8-logos.1`:
-
-   ```bash
-   gh workflow run build.yml --repo logos-blockchain/logos-blockchain-rapidsnark --ref logos/v0.0.8 -f version=v0.0.8-logos.1
-   ```
-
    CI builds and tests every platform, updates `VERSION` and `rapidsnark-nix-hashes.json` on the branch, and creates a
    draft release. These files should not be edited by hand.
 
    If CI fails, run the command again with the same version.
 
-2. Reviewing a release:
-
-   When CI is done, review the draft. Then check that the branch's last commit is `Release <version>.`
-
-   ```bash
-   git fetch origin
-   git log -1 origin/<branch>
-   ```
-
-   If it is not, find that commit with `git log origin/<branch>`.
-   Then use its SHA in the `git tag` command in the next step, instead of `origin/<branch>`.
-
-3. Publishing a release:
+2. Publishing a release:
 
    > **Important:** Publishing can't be undone. GitHub locks the release's files and tag.
 
-   To sign the tag and publish the release, run the following commands.
+   Wait until the build finishes, and review the draft.
+   Then, to sign the tag and publish the release, run the following commands.
 
    ```bash
-   git tag -s <version> origin/<branch> -m "Release <version>"
+   git fetch origin
+   SHA=$(gh release view <version> --repo logos-blockchain/logos-blockchain-rapidsnark --json targetCommitish -q .targetCommitish)
+   git tag -s -m "Logos Blockchain Rapidsnark <version>" <version> "$SHA"
    git push origin <version>
    gh release edit <version> --repo logos-blockchain/logos-blockchain-rapidsnark --verify-tag --draft=false
-   ```
-
-   For example, to publish `v0.0.8-logos.1`:
-
-   ```bash
-   git tag -s v0.0.8-logos.1 origin/logos/v0.0.8 -m "Release v0.0.8-logos.1"
-   git push origin v0.0.8-logos.1
-   gh release edit v0.0.8-logos.1 --repo logos-blockchain/logos-blockchain-rapidsnark --verify-tag --draft=false
    ```
