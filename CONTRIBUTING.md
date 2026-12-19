@@ -72,7 +72,7 @@ The title becomes the commit message on the branch.
 3. Make `logos/v0.0.9` the default branch. `logos/v0.0.8` stays as it is.
 4. Update downstream repos:
     - [logos-blockchain-rust-rapidsnark](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark): see its
-        [CONTRIBUTING.md](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark/blob/main/CONTRIBUTING.md#rapidsnark).
+        [CONTRIBUTING.md](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark/blob/HEAD/CONTRIBUTING.md#rapidsnark).
     - [logos-blockchain-circuits](https://github.com/logos-blockchain/logos-blockchain-circuits): see its
         [CONTRIBUTING.md](https://github.com/logos-blockchain/logos-blockchain-circuits/blob/main/CONTRIBUTING.md#rapidsnark).
 
