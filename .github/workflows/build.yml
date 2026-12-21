@@ -349,6 +349,7 @@ jobs:
             -f "input[fileChanges][additions][][path]=rapidsnark-nix-hashes.json" \
             -f "input[fileChanges][additions][][contents]=$(base64 -w0 rapidsnark-nix-hashes.json)" \
             -q .data.createCommitOnBranch.commit.oid)
+          [ -n "$OID" ] || { echo "::error::Could not commit VERSION and the Nix hashes"; exit 1; }
           echo "oid=$OID" >> "$GITHUB_OUTPUT"
 
   # Creates a draft release with every archive, their `SHA256SUMS` and build provenance. Sign its tag and publish it by
