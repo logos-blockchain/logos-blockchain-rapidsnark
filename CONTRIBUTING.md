@@ -95,6 +95,8 @@ Don't delete it, because that breaks the downstream repos and Nix users that dow
 - [Signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification) added to your GitHub
   account
 
+### Release Steps
+
 In the commands below, replace:
 
 - `<version>`: the version to release, e.g. `v1.2.3-logos.1`.
