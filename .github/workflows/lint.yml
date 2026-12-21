@@ -23,7 +23,7 @@ jobs:
       - name: Lint Markdown
         id: markdownlint
         continue-on-error: true
-        run: git ls-files -z '*.md' | xargs -0 npx --yes markdownlint-cli@0.48.0
+        run: git ls-files -z '*.md' | xargs -0 npx --yes markdownlint-cli@0.50.1
 
       - name: Report
         if: always()
