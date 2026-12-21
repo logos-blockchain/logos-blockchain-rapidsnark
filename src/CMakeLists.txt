@@ -31,6 +31,19 @@ if(USE_ASM AND ARCH MATCHES "x86_64")
         COMMAND nasm ${NASM_FLAGS} fr.asm -o fr_asm.o
         DEPENDS ${CMAKE_SOURCE_DIR}/build/fr.asm
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/build)
+
+    # On Linux the assembly is chosen at load time, by the CPU (see
+    # field_dispatch/field_dispatch.h): its functions are renamed *_adx, and the
+    # portable code is built beside it.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(FIELD_DISPATCH ON)
+        foreach(field fr fq)
+            add_custom_command(OUTPUT ${CMAKE_SOURCE_DIR}/build/${field}_asm_adx.o
+                COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/field_dispatch/rename_asm.sh ${field}_asm.o ${field}_asm_adx.o
+                DEPENDS ${CMAKE_SOURCE_DIR}/build/${field}_asm.o field_dispatch/rename_asm.sh
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/build)
+        endforeach()
+    endif()
 endif()
 
 set(FR_SOURCES
@@ -41,6 +54,10 @@ set(FR_SOURCES
 if(USE_ASM)
     if(ARCH MATCHES "arm64")
         set(FR_SOURCES ${FR_SOURCES} ../build/fr_raw_arm64.s ../build/fr_generic.cpp)
+    elseif(ARCH MATCHES "x86_64" AND FIELD_DISPATCH)
+        set(FR_SOURCES ${FR_SOURCES} ../build/fr_asm_adx.o
+            field_dispatch/fr_portable.cpp field_dispatch/fr_raw_portable.cpp
+            field_dispatch/fr_dispatch.c)
     elseif(ARCH MATCHES "x86_64")
         set(FR_SOURCES ${FR_SOURCES} ../build/fr_asm.o)
     endif()
@@ -61,6 +78,10 @@ set(FQ_SOURCES
 if(USE_ASM)
     if(ARCH MATCHES "arm64")
         set(FQ_SOURCES ${FQ_SOURCES} ../build/fq_raw_arm64.s ../build/fq_generic.cpp)
+    elseif(ARCH MATCHES "x86_64" AND FIELD_DISPATCH)
+        set(FQ_SOURCES ${FQ_SOURCES} ../build/fq_asm_adx.o
+            field_dispatch/fq_portable.cpp field_dispatch/fq_raw_portable.cpp
+            field_dispatch/fq_dispatch.c)
     elseif(ARCH MATCHES "x86_64")
         set(FQ_SOURCES ${FQ_SOURCES} ../build/fq_asm.o)
     endif()

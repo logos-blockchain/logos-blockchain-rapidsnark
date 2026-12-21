@@ -75,6 +75,10 @@ package*
 
 build/fq_asm.o
 build/fr_asm.o
+build/fq_asm_adx.o
+build/fq_asm_adx.o.syms
+build/fr_asm_adx.o
+build/fr_asm_adx.o.syms
 
 .idea/
 .vscode/
