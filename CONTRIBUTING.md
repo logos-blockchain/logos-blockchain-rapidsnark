@@ -41,6 +41,9 @@ git remote add upstream https://github.com/iden3/rapidsnark.git
 
 `logos/*` branches are never rewritten, so their tags stay in their history.
 PRs are squash-merged, so each one is a single commit that is easy to rebase onto a new upstream version.
+PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), e.g.
+`fix(prover): check the witness size`. CI checks this.
+The title becomes the commit message on the branch.
 
 ### Syncing with upstream
 
