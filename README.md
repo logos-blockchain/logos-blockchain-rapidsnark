@@ -1,3 +1,5 @@
+<!-- The fork note comes before upstream's title. -->
+<!-- markdownlint-disable-next-line MD041 -->
 > [!NOTE]
 > This is the [Logos Blockchain](https://github.com/logos-blockchain) fork of
 > [iden3/rapidsnark](https://github.com/iden3/rapidsnark), the Groth16 prover used by
@@ -9,8 +11,8 @@
 >
 > Always pin a release by hash, not by its tag name alone, to avoid tag hijacking:
 >
-> -   **Archives:** pin each archive's SHA-256.
-> -   **Nix packages:** pin the commit hash of the release's tag:
+> - **Archives:** pin each archive's SHA-256.
+> - **Nix packages:** pin the commit hash of the release's tag:
 >
 > ```bash
 > # This machine's platform:
@@ -24,6 +26,9 @@
 > Check a downloaded archive with `gh attestation verify <archive> --repo logos-blockchain/logos-blockchain-rapidsnark`.
 >
 > See [CONTRIBUTING.md](./CONTRIBUTING.md) for how this fork is maintained.
+
+<!-- Upstream's text from here on isn't linted, so that it stays easy to rebase onto upstream. -->
+<!-- markdownlint-disable -->
 
 ## Important note 
 

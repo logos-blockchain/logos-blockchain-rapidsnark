@@ -1,5 +1,25 @@
 # Contributing
 
+## Pre-commit
+
+[pre-commit](https://pre-commit.com/) runs the same lints as CI: markdownlint and zizmor.
+It's not mandatory, but it's the easiest way to catch issues before pushing.
+
+To run the checks on every commit:
+
+```bash
+pre-commit install
+```
+
+To run them manually against all files:
+
+```bash
+pre-commit run --all-files
+```
+
+markdownlint and zizmor are pinned in both `.pre-commit-config.yaml` and `.github/workflows/lint.yml`.
+Keep their versions in sync.
+
 ## Fork maintenance
 
 This repository is a fork of [iden3/rapidsnark](https://github.com/iden3/rapidsnark).
@@ -10,14 +30,14 @@ This repository is a fork of [iden3/rapidsnark](https://github.com/iden3/rapidsn
 git remote add upstream https://github.com/iden3/rapidsnark.git
 ```
 
--   `origin`: this repository.
--   `upstream`: iden3/rapidsnark.
+- `origin`: this repository.
+- `upstream`: iden3/rapidsnark.
 
 ### Branches
 
--   `logos/v<x.y.z>`: our changes on top of upstream's `v<x.y.z>` tag, one branch per upstream version.
+- `logos/v<x.y.z>`: our changes on top of upstream's `v<x.y.z>` tag, one branch per upstream version.
     The newest one is the default branch, and all work targets it.
--   `iden3/main`: an exact copy of upstream's `main`. Only ever fast-forwarded, never committed to.
+- `iden3/main`: an exact copy of upstream's `main`. Only ever fast-forwarded, never committed to.
 
 `logos/*` branches are never rewritten, so their tags stay in their history.
 PRs are squash-merged, so each one is a single commit that is easy to rebase onto a new upstream version.
@@ -48,9 +68,9 @@ PRs are squash-merged, so each one is a single commit that is easy to rebase ont
 
 3. Make `logos/v0.0.9` the default branch. `logos/v0.0.8` stays as it is.
 4. Update downstream repos:
-    -   [logos-blockchain-rust-rapidsnark](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark): see its
+    - [logos-blockchain-rust-rapidsnark](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark): see its
         [CONTRIBUTING.md](https://github.com/logos-blockchain/logos-blockchain-rust-rapidsnark/blob/main/CONTRIBUTING.md#rapidsnark).
-    -   [logos-blockchain-circuits](https://github.com/logos-blockchain/logos-blockchain-circuits): see its
+    - [logos-blockchain-circuits](https://github.com/logos-blockchain/logos-blockchain-circuits): see its
         [CONTRIBUTING.md](https://github.com/logos-blockchain/logos-blockchain-circuits/blob/main/CONTRIBUTING.md#rapidsnark).
 
 ## Releasing
@@ -66,6 +86,7 @@ To yank a bad release, edit its title and notes to say that it's yanked, why, an
 Don't delete it, because that breaks the downstream repos and Nix users that download its archives.
 
 ### Requirements
+
 - [GitHub CLI](https://cli.github.com)
 - Write access to this repository
 - [Signing key](https://docs.github.com/en/authentication/managing-commit-signature-verification) added to your GitHub
@@ -73,8 +94,8 @@ Don't delete it, because that breaks the downstream repos and Nix users that dow
 
 In the commands below, replace:
 
--   `<version>`: the version to release, e.g. `v1.2.3-logos.1`.
--   `<branch>`: the branch to release from, e.g. `logos/v1.2.3`.
+- `<version>`: the version to release, e.g. `v1.2.3-logos.1`.
+- `<branch>`: the branch to release from, e.g. `logos/v1.2.3`.
 
 1. Building a release:
 
